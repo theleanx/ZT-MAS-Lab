@@ -6,7 +6,7 @@ import {resolve} from 'node:path';
 const mac=(key,data)=>createHmac('sha256',key).update(data).digest('hex');
 const sha=data=>createHash('sha256').update(data).digest('hex');
 export function inspect(dbPath,key){
- const db=new DatabaseSync(dbPath,{readOnly:true});try{
+ const db=new DatabaseSync(dbPath,{readOnly:true});try{db.exec('BEGIN');
   if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw Error('Database integrity failure');
   const state=db.prepare('SELECT data,signature FROM state WHERE id=1').get();
   if(!state||state.signature!==mac(key,'state|'+state.data))throw Error('State integrity failure');

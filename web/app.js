@@ -18,4 +18,4 @@ $('benchmark').addEventListener('click',()=>run(async()=>{const data=await api('
 
 $('load-scenario').addEventListener('click',()=>run(async()=>{if(!window.confirm('Replace the current synthetic enterprise state? Audit history will be preserved.'))return;await api('/api/scenario',{name:$('scenario').value});await refresh()}));
 
-$('catalog').addEventListener('click',()=>run(async()=>pretty('catalog-result',await api('/api/enterprise'))));
+$('catalog').addEventListener('click',()=>run(async()=>pretty('catalog-result',await api('/api/enterprise'+($('catalog-resource').value?'?resource='+encodeURIComponent($('catalog-resource').value):'')))));

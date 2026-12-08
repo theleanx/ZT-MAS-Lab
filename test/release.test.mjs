@@ -15,9 +15,9 @@ import {verifier} from '../src/identity.mjs';
 import {backup,checkpoint,verifyCheckpoint,inspect} from '../src/recovery.mjs';
 
 const folder=mkdtempSync(join(tmpdir(),'zt-release-'));
-const start=async(name)=>{
- const keys={operator:'o'+name.repeat(40),approver:'a'+name.repeat(40),signing:'s'+name.repeat(40)},file=join(folder,name+'.sqlite');
- const p=spawn(process.execPath,['src/server.mjs'],{env:{...process.env,ZT_OPERATOR_KEY:keys.operator,ZT_APPROVER_KEY:keys.approver,ZT_SIGNING_KEY:keys.signing,ZT_DB:file,ZT_HOST:'127.0.0.1',ZT_PORT:'0',ZT_LLM_URL:'',ZT_ERP_BASE:''},stdio:['ignore','pipe','pipe']});
+const start=async(name,existingFile)=>{
+ const keys={operator:'o'+name.repeat(40),approver:'a'+name.repeat(40),signing:'s'+name.repeat(40),assertion:'g'+name.repeat(40)},file=existingFile||join(folder,name+'.sqlite');
+ const p=spawn(process.execPath,['src/server.mjs'],{env:{...process.env,ZT_OPERATOR_KEY:keys.operator,ZT_APPROVER_KEY:keys.approver,ZT_SIGNING_KEY:keys.signing,ZT_GATEWAY_ASSERTION_KEY:keys.assertion,ZT_TENANT:name,ZT_DB:file,ZT_HOST:'127.0.0.1',ZT_PORT:'0',ZT_LLM_URL:'',ZT_ERP_BASE:''},stdio:['ignore','pipe','pipe']});
  const port=await new Promise((resolve,reject)=>{let out='';const t=setTimeout(()=>reject(Error('Startup timeout')),10000);p.stdout.on('data',d=>{out+=d;const m=out.match(/port:\s*(\d+)/);if(m){clearTimeout(t);resolve(m[1])}});p.once('exit',c=>{clearTimeout(t);reject(Error('Server exited '+c))});p.stderr.on('data',d=>process.stderr.write(d))});
  return {p,file,keys,url:'http://127.0.0.1:'+port};
 };
@@ -50,17 +50,20 @@ test('signed JWT authorization, tenant isolation, recovery, security regressions
  try{
  a=await start('A');b=await start('B');
  const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});const jwk={...publicKey.export({format:'jwk'}),kid:'test',alg:'RS256'};
- const config={issuer:'https://id.example.test',audience:'ztmas',keys:[jwk],memberships:{alice:{A:'operator'},bob:{B:'operator'},reviewer:{A:'approver'}},backends:{A:{url:a.url,operator:a.keys.operator,approver:a.keys.approver},B:{url:b.url,operator:b.keys.operator,approver:b.keys.approver}}};
+ const config={issuer:'https://id.example.test',audience:'ztmas',keys:[jwk],memberships:{alice:{A:'operator'},charlie:{A:'operator'},bob:{B:'operator'},reviewer:{A:'approver'}},backends:{A:{url:a.url,operator:a.keys.operator,approver:a.keys.approver,assertion:a.keys.assertion},B:{url:b.url,operator:b.keys.operator,approver:b.keys.approver,assertion:b.keys.assertion}}};
  const jwt=(sub,tenant,extra={},head={alg:'RS256',kid:'test'})=>{const t=Math.floor(Date.now()/1000),h=Buffer.from(JSON.stringify(head)).toString('base64url'),p=Buffer.from(JSON.stringify({iss:config.issuer,aud:config.audience,sub,tenant,iat:t,exp:t+300,...extra})).toString('base64url');return h+'.'+p+'.'+sign('RSA-SHA256',Buffer.from(h+'.'+p),privateKey).toString('base64url')};
- const alice=jwt('alice','A'),bob=jwt('bob','B'),reviewer=jwt('reviewer','A');
+ const alice=jwt('alice','A'),charlie=jwt('charlie','A'),bob=jwt('bob','B'),reviewer=jwt('reviewer','A');
  const v=verifier(config);assert.equal(v(alice).tenant,'A');
  for(const bad of [jwt('alice','B'),jwt('alice','A',{aud:'wrong'}),jwt('alice','A',{iss:'wrong'}),jwt('alice','A',{exp:0}),jwt('alice','A',{}, {alg:'none',kid:'test'}),alice.slice(0,-10)+'aaaaaaaaaa'])assert.throws(()=>v(bad));
  g=gateway(config);const base=await listen(g);
  await request(base,'/api/state',jwt('alice','B'),undefined,401);
+ await request(a.url,'/api/state',a.keys.operator,undefined,401);
  const action={operation:'transfer',target:'MAT-100',value:1};
  const token=(await request(base,'/api/delegate',alice,{role:'inventory'})).token;
  await request(base,'/api/propose',alice,{token:token.slice(0,-10)+'aaaaaaaaaa',action},401);
+ await request(base,'/api/propose',charlie,{token,action},403);
  const r=await request(base,'/api/propose',alice,{token,action},201);
+ await request(base,'/api/commit',charlie,{id:r.id},403);
  await request(base,'/api/propose',alice,{token,action},409);
  await request(base,'/api/commit',bob,{id:r.id},404);
  await request(base,'/api/commit',reviewer,{id:r.id},403);
@@ -81,9 +84,11 @@ test('signed JWT authorization, tenant isolation, recovery, security regressions
  assert.deepEqual(inspect(snapshot,a.keys.signing).stateHash,inspect(a.file,a.keys.signing).stateHash);
  assert.throws(()=>verifyCheckpoint(older,a.keys.signing,anchorKey,'A',anchor),/rollback/);
  const tampered=join(folder,'tampered.sqlite');copyFileSync(snapshot,tampered);const db=new DatabaseSync(tampered);db.exec("UPDATE audit SET data='{}' WHERE seq=1");db.close();assert.throws(()=>inspect(tampered,a.keys.signing),/Audit integrity/);
- assert.equal((await request(base,'/api/audit',alice)).verification.valid,true);
+ const audit=await request(base,'/api/audit',alice);assert(audit.verification.valid);assert(audit.events.some(e=>e.data.actor==='alice'&&e.data.type==='COMMIT'));
  assert.equal((await request(base,'/api/enterprise',alice)).counts.materials,500);
  await request(base,'/api/erp?resource=products',alice,undefined,503);
+ const catalog=await request(base,'/api/enterprise?resource=materials&offset=490&limit=25',alice);assert.equal(catalog.rows.length,10);assert.equal(catalog.total,500);
+ await close(g);g=null;await stop(a);const restored=await start('A',snapshot);a=restored;config.backends.A.url=a.url;g=gateway(config);const restoredBase=await listen(g);assert.equal((await request(restoredBase,'/api/state',alice)).state.stockA,798);assert((await request(restoredBase,'/api/audit',alice)).verification.valid);console.log('RECOVERY_RESTART verified restored service and state');
  console.log('SECURITY_CHECKS '+JSON.stringify({jwtInvalidCases:6,tenantIsolation:true,roleSeparation:true,tokenTamper:true,replay:true,rollbackDetection:true,auditTamper:true,backupVerified:true}));
  }finally{await close(g);await stop(a);await stop(b)}
 });
