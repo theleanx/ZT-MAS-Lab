@@ -3,6 +3,8 @@ import {createHmac,createHash,randomUUID,timingSafeEqual} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {ops,initialState,validate,evaluate,apply,benchmark} from './engine.mjs';
+import {enterprise,counts} from './enterprise.mjs';
+import {createERP} from './erp.mjs';
 
 const env=process.env, operator=env.ZT_OPERATOR_KEY||'', approver=env.ZT_APPROVER_KEY||'', secret=env.ZT_SIGNING_KEY||'';
 if([operator,approver,secret].some(k=>k.length<32)||new Set([operator,approver,secret]).size!==3)throw Error('Set three distinct keys of at least 32 characters');
@@ -11,6 +13,8 @@ const mac=x=>createHmac('sha256',secret).update(x).digest('hex');
 const equal=(a,b)=>typeof a==='string'&&typeof b==='string'&&timingSafeEqual(Buffer.from(hash(a),'hex'),Buffer.from(hash(b),'hex'));
 const now=()=>Date.now(), encode=x=>JSON.stringify(x);
 const roles=new Set(Object.values(ops).map(o=>o[0]));
+const catalog=enterprise();
+const erp=env.ZT_ERP_BASE?createERP({kind:env.ZT_ERP_KIND||'sap',base:env.ZT_ERP_BASE,token:env.ZT_ERP_TOKEN||''}):null;
 const db=new DatabaseSync(env.ZT_DB||'ztmas.sqlite');
 db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL, signature TEXT NOT NULL); CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY, nonce TEXT UNIQUE NOT NULL, data TEXT NOT NULL, signature TEXT NOT NULL); CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY, data TEXT NOT NULL, previous TEXT NOT NULL, signature TEXT NOT NULL)');
 const signed=(kind,data)=>mac(kind+'|'+data);
@@ -85,6 +89,8 @@ const server=http.createServer(async(req,res)=>{try{
  if(path==='/api/state')return send(res,200,{state:state(),ops,roles:[...roles],scenarios:Object.fromEntries(Object.entries(scenarios).map(([k,v])=>[k,v.label])),llmConfigured:!!(llmURL&&llmModel),principal:who});
  if(path==='/api/requests')return send(res,200,db.prepare('SELECT data,signature FROM requests ORDER BY rowid DESC LIMIT 100').all().map(r=>publicRequest(checked(r,'request'))));
  if(path==='/api/audit')return send(res,200,{verification:verifyAudit(),events:db.prepare('SELECT seq,data,signature FROM audit ORDER BY seq DESC LIMIT 100').all().map(r=>({...r,data:JSON.parse(r.data)}))});
+ if(path==='/api/enterprise')return send(res,200,{seed:catalog.seed,counts:counts(catalog),scope:'Linked synthetic catalog; transactional workbench uses a small independent state'});
+ if(path==='/api/erp'){requireThat(!!erp,503,'ERP adapter not configured');const resource=new URL(req.url,'http://localhost').searchParams.get('resource')||'products';requireThat(['products','orders'].includes(resource),400,'Unsupported ERP resource');return send(res,200,await erp.read(resource));}
  if(path==='/api/benchmark')return send(res,200,{scope:'Specification-derived fixtures; not independent evaluation',results:benchmark()});
  }
  if(req.method==='POST'){

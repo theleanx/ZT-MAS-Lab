@@ -17,3 +17,5 @@ $('audit').addEventListener('click',()=>run(async()=>pretty('audit-results',awai
 $('benchmark').addEventListener('click',()=>run(async()=>{const data=await api('/api/benchmark'),el=$('bench-results');el.replaceChildren();for(const x of data.results){const row=document.createElement('div');row.className='bar-row';const text=document.createElement('span');text.textContent=x.mode+' · '+x.forbiddenAllowed+' forbidden allows / 50';const bar=document.createElement('progress');bar.max=50;bar.value=x.forbiddenAllowed;row.append(text,bar);el.append(row)}const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);el.append(pre)}));
 
 $('load-scenario').addEventListener('click',()=>run(async()=>{if(!window.confirm('Replace the current synthetic enterprise state? Audit history will be preserved.'))return;await api('/api/scenario',{name:$('scenario').value});await refresh()}));
+
+$('catalog').addEventListener('click',()=>run(async()=>pretty('catalog-result',await api('/api/enterprise'))));
