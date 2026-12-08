@@ -29,7 +29,7 @@ jobs:
           exit 1
       - run: node research/catalog-experiment.mjs
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -44,3 +44,41 @@ jobs:
         with:
           name: browser-screenshots
           path: browser-*.png
+  live-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.51.3
+      - name: Execute real local model against policy engine
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          OMP_NUM_THREADS: '2'
+        run: |
+          python research/live_model.py > live-model-inference.log 2>&1 &
+          MODEL_PID=$!
+          trap 'kill "$MODEL_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 180); do
+            if grep -q MODEL_READY live-model-inference.log; then break; fi
+            if ! kill -0 "$MODEL_PID" 2>/dev/null; then cat live-model-inference.log; exit 1; fi
+            sleep 2
+          done
+          grep MODEL_READY live-model-inference.log
+          node research/live-model-experiment.mjs
+          cat live-model-inference.log
+          grep -q '^INFERENCE ' live-model-inference.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-model-evidence
+          path: |
+            live-model-inference.log
+            live-model-results.json
