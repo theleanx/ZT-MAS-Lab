@@ -28,6 +28,7 @@ jobs:
           docker logs ztmas-smoke
           exit 1
       - run: node research/catalog-experiment.mjs
+      - run: node research/all-operations-experiment.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

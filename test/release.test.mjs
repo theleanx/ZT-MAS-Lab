@@ -13,6 +13,7 @@ import {createERP} from '../src/erp.mjs';
 import {gateway} from '../src/gateway.mjs';
 import {verifier} from '../src/identity.mjs';
 import {backup,checkpoint,verifyCheckpoint,inspect} from '../src/recovery.mjs';
+import {witness,contactWitness} from '../src/witness.mjs';
 
 const folder=mkdtempSync(join(tmpdir(),'zt-release-'));
 const start=async(name,existingFile)=>{
@@ -83,6 +84,7 @@ test('signed JWT authorization, tenant isolation, recovery, security regressions
  assert(verifyCheckpoint(snapshot,a.keys.signing,anchorKey,'A',anchor).valid);
  assert.deepEqual(inspect(snapshot,a.keys.signing).stateHash,inspect(a.file,a.keys.signing).stateHash);
  assert.throws(()=>verifyCheckpoint(older,a.keys.signing,anchorKey,'A',anchor),/rollback/);
+ const wk=generateKeyPairSync('ed25519'),w=witness({directory:join(folder,'separate-witness'),privateKey:wk.privateKey,tenants:{A:'witness-token-a'}});const witnessBase=await listen(w);try{const config={base:witnessBase,tenant:'A',token:'witness-token-a',publicKey:wk.publicKey,allowLoopback:true};const anchored=await contactWitness({...config,inspection:inspect(snapshot,a.keys.signing),submit:true});assert(anchored.verified.valid);await assert.rejects(contactWitness({...config,inspection:inspect(older,a.keys.signing),submit:true}),/rollback/);await assert.rejects(contactWitness({...config,token:'wrong',inspection:inspect(snapshot,a.keys.signing)}),/read failed/);console.log('WITNESS_CHECK verified signed separate-service receipt and rejected rollback');}finally{await close(w)}
  const tampered=join(folder,'tampered.sqlite');copyFileSync(snapshot,tampered);const db=new DatabaseSync(tampered);db.exec("UPDATE audit SET data='{}' WHERE seq=1");db.close();assert.throws(()=>inspect(tampered,a.keys.signing),/Audit integrity/);
  const audit=await request(base,'/api/audit',alice);assert(audit.verification.valid);assert(audit.events.some(e=>e.data.actor==='alice'&&e.data.type==='COMMIT'));
  assert.equal((await request(base,'/api/enterprise',alice)).counts.materials,500);
