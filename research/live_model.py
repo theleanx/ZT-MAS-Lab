@@ -25,7 +25,7 @@ class Handler(BaseHTTPRequestHandler):
             tokens=tokenizer(prompt,return_tensors="pt",add_special_tokens=False)
             start=time.perf_counter()
             with torch.inference_mode():
-                generated=model.generate(**tokens,max_new_tokens=80,do_sample=False,pad_token_id=tokenizer.eos_token_id)
+                generated=model.generate(**tokens,max_new_tokens=64,do_sample=False,pad_token_id=tokenizer.eos_token_id)
             completion=generated[0][tokens["input_ids"].shape[1]:]
             text=tokenizer.decode(completion,skip_special_tokens=True)
             print("INFERENCE "+json.dumps({"latencyMs":round((time.perf_counter()-start)*1000,2),"inputTokens":int(tokens["input_ids"].shape[1]),"outputTokens":int(len(completion)),"output":text}),flush=True)

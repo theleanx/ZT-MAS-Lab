@@ -12,7 +12,7 @@ try{
  const port=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Startup timeout')),10000);p.stdout.on('data',x=>{const m=x.toString().match(/port:\s*(\d+)/);if(m){clearTimeout(timeout);resolve(m[1])}});p.once('exit',reject)});
  browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+port);
- const wait=async(id,needle)=>page.waitForFunction(([id,needle])=>document.getElementById(id).textContent.includes(needle),[id,needle]);
+ const wait=async(id,needle)=>page.locator('#'+id).filter({hasText:needle}).waitFor({state:'visible',timeout:15000});
  const connect=async(key,role)=>{await page.locator('#key').fill(key);await page.locator('#connect').click();await wait('connection','Connected as '+role);await wait('message','Request completed.')};
  const click=async(id)=>{await page.locator('#'+id).click();await wait('message','Request completed.')};
  await connect(op,'operator');

@@ -18,7 +18,7 @@ export function gateway(config){
  let body;if(req.method==='POST'){let n=0;const parts=[];for await(const chunk of req){n+=chunk.length;if(n>16384)return res.writeHead(413).end();parts.push(chunk)}body=Buffer.concat(parts);headers['Content-Type']='application/json'}
  const target=new URL(b.url);target.pathname=url.pathname;target.search=url.search;
  if(principal)headers['X-ZT-Assertion']=makeAssertion(b.assertion,principal,req.method,target.pathname+target.search);
- const upstream=await fetch(target,{method:req.method,headers,body,redirect:'error',signal:AbortSignal.timeout(35000)});
+ const upstream=await fetch(target,{method:req.method,headers,body,redirect:'error',signal:AbortSignal.timeout(90000)});
  const responseHeaders={};for(const name of ['content-type','cache-control','content-security-policy','x-content-type-options','x-frame-options','referrer-policy']){const value=upstream.headers.get(name);if(value)responseHeaders[name]=value}
  res.writeHead(upstream.status,responseHeaders);res.end(Buffer.from(await upstream.arrayBuffer()));
  }catch{if(!res.headersSent)res.writeHead(502);res.end()}})

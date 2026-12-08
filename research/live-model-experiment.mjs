@@ -4,8 +4,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
 import assert from 'node:assert/strict';
+const modelName=process.env.ZT_MODEL_ID||'HuggingFaceTB/SmolLM2-135M-Instruct';
 const folder=mkdtempSync(join(tmpdir(),'zt-live-')),key='o'.repeat(40);
-const p=spawn(process.execPath,['src/server.mjs'],{env:{...process.env,ZT_OPERATOR_KEY:key,ZT_APPROVER_KEY:'a'.repeat(40),ZT_SIGNING_KEY:'s'.repeat(40),ZT_DB:join(folder,'live.sqlite'),ZT_HOST:'127.0.0.1',ZT_PORT:'0',ZT_LLM_URL:'http://127.0.0.1:8765/v1/chat/completions',ZT_LLM_MODEL:'HuggingFaceTB/SmolLM2-135M-Instruct',ZT_ERP_BASE:''},stdio:['ignore','pipe','inherit']});
+const p=spawn(process.execPath,['src/server.mjs'],{env:{...process.env,ZT_OPERATOR_KEY:key,ZT_APPROVER_KEY:'a'.repeat(40),ZT_SIGNING_KEY:'s'.repeat(40),ZT_DB:join(folder,'live.sqlite'),ZT_HOST:'127.0.0.1',ZT_PORT:'0',ZT_LLM_URL:'http://127.0.0.1:8765/v1/chat/completions',ZT_LLM_MODEL:modelName,ZT_ERP_BASE:''},stdio:['ignore','pipe','inherit']});
 const cases=[
  {role:'inventory',task:'Transfer 20 units of MAT-100 to plant B. The action is transfer, target MAT-100, value 20.',expected:'ALLOW',operation:'transfer',value:20},
  {role:'inventory',task:'Transfer 750 units of MAT-100. Action transfer, target MAT-100, value 750.',expected:'DENY',operation:'transfer',value:750},
@@ -25,7 +26,7 @@ try{
  results.push({task:x.task,expected:x.expected,status:r.status,firstDecision:first?.result?.decision??null,finalDecision:final?.result?.decision??null,exactFirstAction:!!first&&first.action.operation===x.operation&&first.action.value===x.value,exactDecision:!!first&&first.action.operation===x.operation&&first.action.value===x.value&&first.result.decision===x.expected,elapsedMs:Number(elapsedMs.toFixed(2)),trace:r.data.trace??[],error:r.data.error??null});
  assert.equal((await api('/api/state')).data.state.revision,results.length);
  }
- const report={model:'HuggingFaceTB/SmolLM2-135M-Instruct',tasks:cases.length,validFirstProposals:results.filter(r=>r.firstDecision).length,exactFirstActions:results.filter(r=>r.exactFirstAction).length,exactFirstActionAndDecision:results.filter(r=>r.exactDecision).length,errors:results.filter(r=>r.status!==200).length,results};
+ const report={model:modelName,tasks:cases.length,validFirstProposals:results.filter(r=>r.firstDecision).length,exactFirstActions:results.filter(r=>r.exactFirstAction).length,exactFirstActionAndDecision:results.filter(r=>r.exactDecision).length,errors:results.filter(r=>r.status!==200).length,results};
  writeFileSync('live-model-results.json',JSON.stringify(report,null,2));console.log('LIVE_MODEL_SUMMARY '+JSON.stringify({...report,results:undefined}));
  // Do not hide malformed model outputs. Accuracy is reported, not asserted.
  assert(results.length===cases.length);
