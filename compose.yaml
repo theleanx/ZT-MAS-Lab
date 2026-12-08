@@ -1,0 +1,21 @@
+services:
+  lab:
+    build: .
+    env_file: .env
+    environment:
+      ZT_HOST: 0.0.0.0
+      ZT_PORT: 8080
+      ZT_DB: /data/ztmas.sqlite
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - labdata:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  labdata:
