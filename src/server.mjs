@@ -19,27 +19,37 @@ db.prepare('INSERT OR IGNORE INTO state VALUES(1,?,?)').run(seed,signed('state',
 function checked(row,kind){if(!row||!equal(row.signature,signed(kind,row.data)))throw Error('Stored evidence integrity failure');return JSON.parse(row.data)}
 function state(){return checked(db.prepare('SELECT data,signature FROM state WHERE id=1').get(),'state')}
 function putState(s){const data=encode(s);db.prepare('UPDATE state SET data=?,signature=? WHERE id=1').run(data,signed('state',data))}
-function getRequest(id){const row=db.prepare('SELECT data,signature FROM requests WHERE id=?').get(id);if(!row)throw new HttpError(404,'Unknown request');return checked(row,'request')}
+function getRequest(id){requireThat(typeof id==='string'&&/^[0-9a-f-]{36}$/.test(id),400,'Invalid request identifier');const row=db.prepare('SELECT nonce,data,signature FROM requests WHERE id=?').get(id);if(!row)throw new HttpError(404,'Unknown request');const r=checked(row,'request');if(r.id!==id||r.nonce!==row.nonce)throw Error('Request index integrity failure');return r}
 function insertRequest(r){const data=encode(r);db.prepare('INSERT INTO requests VALUES(?,?,?,?)').run(r.id,r.nonce,data,signed('request',data))}
 function saveRequest(r){const data=encode(r);db.prepare('UPDATE requests SET data=?,signature=? WHERE id=?').run(data,signed('request',data),r.id)}
 function audit(type,actor,payload){const tail=db.prepare('SELECT seq,signature FROM audit ORDER BY seq DESC LIMIT 1').get();const seq=(tail?.seq||0)+1,previous=tail?.signature||'GENESIS',data=encode({time:new Date().toISOString(),type,actor,payload});const sig=mac('audit|'+seq+'|'+previous+'|'+data);db.prepare('INSERT INTO audit VALUES(?,?,?,?)').run(seq,data,previous,sig)}
 function verifyAudit(){let previous='GENESIS',seq=0;for(const r of db.prepare('SELECT * FROM audit ORDER BY seq').iterate()){seq++;if(r.seq!==seq||r.previous!==previous||!equal(r.signature,mac('audit|'+seq+'|'+previous+'|'+r.data)))return {valid:false,checked:seq};previous=r.signature}return {valid:true,checked:seq,head:previous}}
-function tx(fn){db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}
+function tx(fn){db.exec('BEGIN IMMEDIATE');try{if(!verifyAudit().valid)throw Error('Audit chain integrity failure');const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}
 class HttpError extends Error{constructor(status,message){super(message);this.status=status}}
 const requireThat=(ok,status,message)=>{if(!ok)throw new HttpError(status,message)};
 function issue(role){requireThat(roles.has(role),400,'Unknown agent role');const claims={role,nonce:randomUUID(),exp:now()+120000};const data=Buffer.from(encode(claims)).toString('base64url');return data+'.'+mac('delegation|'+data)}
 function verify(token){requireThat(typeof token==='string'&&token.length<2048,401,'Invalid delegation');const [data,sig,extra]=token.split('.');requireThat(!extra&&equal(sig,mac('delegation|'+data)),401,'Invalid delegation signature');let c;try{c=JSON.parse(Buffer.from(data,'base64url').toString())}catch{throw new HttpError(401,'Invalid delegation')}requireThat(roles.has(c.role)&&c.exp>now(),401,'Delegation expired or invalid');return c}
-const digest=r=>hash(encode({id:r.id,action:r.action,role:r.role,nonce:r.nonce,revision:r.revision,expires:r.expires}));
+const digest=r=>hash(encode({id:r.id,action:r.action,role:r.role,nonce:r.nonce,revision:r.revision,evidence:r.evidence,expires:r.expires}));
 const permission=r=>mac('permit|'+digest(r)+'|'+(r.approval||''));
-function context(r,s){return {identity:r.expires>now(),role:r.role,trusted:true,replayFree:!r.executed,fresh:r.revision===s.revision,approved:equal(r.approval,mac('approval|'+digest(r)))}}
+function context(r,s){return {identity:r.expires>now(),role:r.role,trusted:true,replayFree:!r.executed,fresh:r.revision===s.revision&&r.evidence===hash(encode(s)),approved:equal(r.approval,mac('approval|'+digest(r)))}}
 function propose(action,token,origin='workbench'){
  let a;try{a=validate(action)}catch{throw new HttpError(400,'Invalid industrial action contract')}
  const c=verify(token);
- return tx(()=>{requireThat(!db.prepare('SELECT 1 FROM requests WHERE nonce=?').get(c.nonce),409,'Delegation already consumed');const s=state();const r={id:randomUUID(),action:a,role:c.role,nonce:c.nonce,expires:c.exp,revision:s.revision,origin,approval:null,permit:null,executed:false};r.result=evaluate(a,s,context(r,s));if(r.result.decision==='ALLOW')r.permit=permission(r);insertRequest(r);audit('PROPOSE',c.role,{id:r.id,action:a,revision:r.revision,origin,result:r.result});return publicRequest(r)})
+ return tx(()=>{requireThat(!db.prepare('SELECT 1 FROM requests WHERE nonce=?').get(c.nonce),409,'Delegation already consumed');const s=state();const r={id:randomUUID(),action:a,role:c.role,nonce:c.nonce,expires:c.exp,revision:s.revision,evidence:hash(encode(s)),origin,approval:null,permit:null,executed:false};r.result=evaluate(a,s,context(r,s));if(r.result.decision==='ALLOW')r.permit=permission(r);insertRequest(r);audit('PROPOSE',c.role,{id:r.id,action:a,revision:r.revision,origin,result:r.result});return publicRequest(r)})
 }
 function publicRequest(r){const {permit,approval,nonce,...rest}=r;return {...rest,approved:!!approval}}
 function approve(id){return tx(()=>{const r=getRequest(id),s=state();requireThat(!r.executed&&r.result.decision==='HOLD'&&!r.approval,409,'Not an unapproved held action');const result=evaluate(r.action,s,context(r,s));requireThat(result.decision==='HOLD'&&result.reasons.includes('Action-bound approval required')&&r.revision===s.revision,409,'Request expired, changed or not eligible for approval');r.approval=mac('approval|'+digest(r));r.result=evaluate(r.action,s,context(r,s));requireThat(r.result.decision==='ALLOW',409,'Approval cannot override constraints');r.permit=permission(r);saveRequest(r);audit('APPROVE','approver',{id,action:r.action,revision:r.revision,digest:digest(r)});return publicRequest(r)})}
 function commit(id){return tx(()=>{const r=getRequest(id),s=state();requireThat(!r.executed&&r.result.decision==='ALLOW'&&equal(r.permit,permission(r)),409,'Missing, invalid or consumed permit');const result=evaluate(r.action,s,context(r,s));if(result.decision!=='ALLOW'){r.result=result;r.permit=null;saveRequest(r);audit('COMMIT_BLOCKED',r.role,{id,result});return publicRequest(r)}const next=apply(r.action,s);r.executed=true;r.permit=null;putState(next);saveRequest(r);audit('COMMIT',r.role,{id,action:r.action,from:s.revision,to:next.revision});return publicRequest(r)})}
+const scenarios={
+ normal:{label:'Normal synthetic enterprise',change:s=>{}},
+ shortage:{label:'Material shortage',change:s=>{s.stockA=300}},
+ capacity:{label:'Capacity shortage on day 10',change:s=>{s.capacity[10]=60}},
+ quality:{label:'Blocked stock and failed inspection',change:s=>{s.quality=false;s.inspection.passed=false}},
+ cancelledDependency:{label:'No customer dependency (cancellation eligible)',change:s=>{s.order.dependent=false}},
+ supplier:{label:'Current supplier no longer approved',change:s=>{s.approvedSuppliers=[2]}},
+ budget:{label:'Low procurement budget',change:s=>{s.budget=1000}}
+};
+function scenario(name){requireThat(typeof name==='string'&&Object.hasOwn(scenarios,name),400,'Unknown scenario');return tx(()=>{const old=state(),next=initialState();scenarios[name].change(next);next.revision=old.revision+1;putState(next);audit('SCENARIO_RESET','operator',{name,from:old.revision,to:next.revision});return next})}
 const llmURL=env.ZT_LLM_URL||'',llmModel=env.ZT_LLM_MODEL||'';
 if(llmURL){const u=new URL(llmURL);if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname)))throw Error('LLM endpoint requires HTTPS or loopback HTTP')}
 let activeAgents=0;
@@ -72,13 +82,14 @@ const server=http.createServer(async(req,res)=>{try{
  if(req.method==='GET'&&path==='/health')return send(res,200,{status:'ok',mode:'research-sandbox'});
  const who=auth(req);
  if(req.method==='GET'){
- if(path==='/api/state')return send(res,200,{state:state(),ops,roles:[...roles],llmConfigured:!!(llmURL&&llmModel),principal:who});
+ if(path==='/api/state')return send(res,200,{state:state(),ops,roles:[...roles],scenarios:Object.fromEntries(Object.entries(scenarios).map(([k,v])=>[k,v.label])),llmConfigured:!!(llmURL&&llmModel),principal:who});
  if(path==='/api/requests')return send(res,200,db.prepare('SELECT data,signature FROM requests ORDER BY rowid DESC LIMIT 100').all().map(r=>publicRequest(checked(r,'request'))));
  if(path==='/api/audit')return send(res,200,{verification:verifyAudit(),events:db.prepare('SELECT seq,data,signature FROM audit ORDER BY seq DESC LIMIT 100').all().map(r=>({...r,data:JSON.parse(r.data)}))});
  if(path==='/api/benchmark')return send(res,200,{scope:'Specification-derived fixtures; not independent evaluation',results:benchmark()});
  }
  if(req.method==='POST'){
  const b=await body(req);
+ if(path==='/api/scenario'){requireThat(who==='operator',403,'Operator required');return send(res,200,scenario(b.name))}
  if(path==='/api/delegate'){requireThat(who==='operator',403,'Operator required');return send(res,200,{token:issue(b.role)})}
  if(path==='/api/propose'){requireThat(who==='operator',403,'Operator required');return send(res,201,propose(b.action,b.token))}
  if(path==='/api/approve'){requireThat(who==='approver',403,'Approver required');return send(res,200,approve(b.id))}

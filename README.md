@@ -23,3 +23,7 @@ Ten operations: reschedule, purchase, BOM, lead time, quality release, supplier,
 The benchmark is specification-derived and the baseline policies are simplified abstractions. Results are not independently labeled or proof of cybersecurity efficacy, novelty or EB-1A major significance. Independent holdout validation, prior-art comparison, live model experiments and external review are required. Record real author contributions and AI assistance. No claims of real-world impact or immigration outcomes.
 
 Design references: NIST SP 800-207 https://doi.org/10.6028/NIST.SP.800-207 and NIST SP 800-82r3 https://doi.org/10.6028/NIST.SP.800-82r3.
+
+## Scenario workbench
+
+Load seven predefined synthetic states from the Enterprise Simulator panel. Loading a scenario increments the state revision and invalidates pending permits; previous audit records remain. The mock-model integration test exercises a rejected first proposal, a revised allowed proposal, and automatic guarded execution. It does not measure actual model reasoning. The audit chain detects altered retained entries, but cannot prove completeness after truncation or rollback without external anchoring. Operator and approver keys are shared lab principals, not enterprise user identities. The entire state is one versioned resource; this conservative strategy can cause legitimate requests to become stale. Use isolated synthetic data only.
