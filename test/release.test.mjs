@@ -57,6 +57,7 @@ test('signed JWT authorization, tenant isolation, recovery, security regressions
  const v=verifier(config);assert.equal(v(alice).tenant,'A');
  for(const bad of [jwt('alice','B'),jwt('alice','A',{aud:'wrong'}),jwt('alice','A',{iss:'wrong'}),jwt('alice','A',{exp:0}),jwt('alice','A',{}, {alg:'none',kid:'test'}),alice.slice(0,-10)+'aaaaaaaaaa'])assert.throws(()=>v(bad));
  g=gateway(config);const base=await listen(g);
+ const page=await fetch(base+'/');assert.equal(page.status,200);assert.equal(page.headers.get('cross-origin-opener-policy'),'same-origin');assert.equal(page.headers.get('cross-origin-embedder-policy'),'require-corp');assert.equal(page.headers.get('cross-origin-resource-policy'),'same-origin');assert(page.headers.get('permissions-policy').includes('camera=()'));assert(page.headers.get('content-security-policy').includes("form-action 'none'"));
  await request(base,'/api/state',jwt('alice','B'),undefined,401);
  await request(a.url,'/api/state',a.keys.operator,undefined,401);
  const action={operation:'transfer',target:'MAT-100',value:1};

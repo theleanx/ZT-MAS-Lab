@@ -19,7 +19,7 @@ export function gateway(config){
  const target=new URL(b.url);target.pathname=url.pathname;target.search=url.search;
  if(principal)headers['X-ZT-Assertion']=makeAssertion(b.assertion,principal,req.method,target.pathname+target.search);
  const upstream=await fetch(target,{method:req.method,headers,body,redirect:'error',signal:AbortSignal.timeout(90000)});
- const responseHeaders={};for(const name of ['content-type','cache-control','content-security-policy','x-content-type-options','x-frame-options','referrer-policy']){const value=upstream.headers.get(name);if(value)responseHeaders[name]=value}
+ const responseHeaders={};for(const name of ['content-type','cache-control','content-security-policy','x-content-type-options','x-frame-options','referrer-policy','permissions-policy','cross-origin-opener-policy','cross-origin-embedder-policy','cross-origin-resource-policy']){const value=upstream.headers.get(name);if(value)responseHeaders[name]=value}
  res.writeHead(upstream.status,responseHeaders);res.end(Buffer.from(await upstream.arrayBuffer()));
  }catch{if(!res.headersSent)res.writeHead(502);res.end()}})
 }
