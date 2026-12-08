@@ -1,3 +1,25 @@
-# ZT-MAS Lab
+# ZT-MAS Lab — research release 0.1
 
-Research platform for zero-trust governance of manufacturing and supply-chain AI agents. Initial development repository; not approved for live industrial control.
+Zero-Trust Manufacturing and Supply Chain Agentic Systems. Production-oriented **research sandbox**, not approved for real industrial control. No live ERP write credentials.
+
+## Start
+Node.js 22.13+; no npm dependencies. Copy .env.example to .env, fill three distinct random secrets (generate with node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"). Then:
+
+    node --env-file=.env src/server.mjs
+
+Open http://127.0.0.1:8080. Operator key submits/commits, separate approver key approves held requests. Browser credentials are memory-only. Keep signing key and database persistent. Default bind is loopback. Do not expose to internet.
+
+    npm test
+    npm run benchmark
+
+Optional LLM mode: set a trusted OpenAI-compatible chat completions URL, model and key. Only synthetic lab data is intended. Deterministic mode does not require a model. Live model testing remains pending.
+
+## Candidate contribution
+Strict industrial action contracts; independent cybersecurity and operation-specific constraint evaluation; five-dimensional risk with provisional weights 0.30/0.20/0.20/0.20/0.10; explicit high-impact rules; state-bound approval; commit-time checks; integrity-protected audit. Model output is a proposal, not authority. See docs/architecture.md.
+
+Ten operations: reschedule, purchase, BOM, lead time, quality release, supplier, cancel, transfer, forecast, shipment. Small synthetic linked enterprise, not a 500-material ERP.
+
+## Research integrity
+The benchmark is specification-derived and the baseline policies are simplified abstractions. Results are not independently labeled or proof of cybersecurity efficacy, novelty or EB-1A major significance. Independent holdout validation, prior-art comparison, live model experiments and external review are required. Record real author contributions and AI assistance. No claims of real-world impact or immigration outcomes.
+
+Design references: NIST SP 800-207 https://doi.org/10.6028/NIST.SP.800-207 and NIST SP 800-82r3 https://doi.org/10.6028/NIST.SP.800-82r3.
