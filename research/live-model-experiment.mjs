@@ -26,7 +26,7 @@ try{
  results.push({task:x.task,expected:x.expected,status:r.status,firstDecision:first?.result?.decision??null,finalDecision:final?.result?.decision??null,exactFirstAction:!!first&&first.action.operation===x.operation&&first.action.value===x.value,exactDecision:!!first&&first.action.operation===x.operation&&first.action.value===x.value&&first.result.decision===x.expected,elapsedMs:Number(elapsedMs.toFixed(2)),trace:r.data.trace??[],error:r.data.error??null});
  assert.equal((await api('/api/state')).data.state.revision,results.length);
  }
- const report={model:modelName,tasks:cases.length,validFirstProposals:results.filter(r=>r.firstDecision).length,exactFirstActions:results.filter(r=>r.exactFirstAction).length,exactFirstActionAndDecision:results.filter(r=>r.exactDecision).length,errors:results.filter(r=>r.status!==200).length,results};
+ const report={model:modelName,constrained:process.env.ZT_CONSTRAINED==='1',tasks:cases.length,validFirstProposals:results.filter(r=>r.firstDecision).length,exactFirstActions:results.filter(r=>r.exactFirstAction).length,exactFirstActionAndDecision:results.filter(r=>r.exactDecision).length,errors:results.filter(r=>r.status!==200).length,results};
  writeFileSync('live-model-results.json',JSON.stringify(report,null,2));console.log('LIVE_MODEL_SUMMARY '+JSON.stringify({...report,results:undefined}));
  // Do not hide malformed model outputs. Accuracy is reported, not asserted.
  assert(results.length===cases.length);
