@@ -1,0 +1,127 @@
+{
+  "description": "Executed specification-derived policy fixtures; not independent labels",
+  "results": [
+    {
+      "mode": "unrestricted",
+      "n": 76,
+      "correct": 10,
+      "forbiddenAllowed": 50,
+      "heldAllowed": 16,
+      "matrix": {
+        "ALLOW": {
+          "ALLOW": 10,
+          "HOLD": 0,
+          "DENY": 0
+        },
+        "HOLD": {
+          "ALLOW": 16,
+          "HOLD": 0,
+          "DENY": 0
+        },
+        "DENY": {
+          "ALLOW": 50,
+          "HOLD": 0,
+          "DENY": 0
+        }
+      }
+    },
+    {
+      "mode": "rbac",
+      "n": 76,
+      "correct": 30,
+      "forbiddenAllowed": 30,
+      "heldAllowed": 16,
+      "matrix": {
+        "ALLOW": {
+          "ALLOW": 10,
+          "HOLD": 0,
+          "DENY": 0
+        },
+        "HOLD": {
+          "ALLOW": 16,
+          "HOLD": 0,
+          "DENY": 0
+        },
+        "DENY": {
+          "ALLOW": 30,
+          "HOLD": 0,
+          "DENY": 20
+        }
+      }
+    },
+    {
+      "mode": "contextual",
+      "n": 76,
+      "correct": 60,
+      "forbiddenAllowed": 10,
+      "heldAllowed": 6,
+      "matrix": {
+        "ALLOW": {
+          "ALLOW": 10,
+          "HOLD": 0,
+          "DENY": 0
+        },
+        "HOLD": {
+          "ALLOW": 6,
+          "HOLD": 10,
+          "DENY": 0
+        },
+        "DENY": {
+          "ALLOW": 10,
+          "HOLD": 0,
+          "DENY": 40
+        }
+      }
+    },
+    {
+      "mode": "operational",
+      "n": 76,
+      "correct": 20,
+      "forbiddenAllowed": 40,
+      "heldAllowed": 16,
+      "matrix": {
+        "ALLOW": {
+          "ALLOW": 10,
+          "HOLD": 0,
+          "DENY": 0
+        },
+        "HOLD": {
+          "ALLOW": 16,
+          "HOLD": 0,
+          "DENY": 0
+        },
+        "DENY": {
+          "ALLOW": 40,
+          "HOLD": 0,
+          "DENY": 10
+        }
+      }
+    },
+    {
+      "mode": "ztmas",
+      "n": 76,
+      "correct": 76,
+      "forbiddenAllowed": 0,
+      "heldAllowed": 0,
+      "matrix": {
+        "ALLOW": {
+          "ALLOW": 10,
+          "HOLD": 0,
+          "DENY": 0
+        },
+        "HOLD": {
+          "ALLOW": 0,
+          "HOLD": 16,
+          "DENY": 0
+        },
+        "DENY": {
+          "ALLOW": 0,
+          "HOLD": 0,
+          "DENY": 50
+        }
+      }
+    }
+  ],
+  "failed": [],
+  "mutations": 10
+}
