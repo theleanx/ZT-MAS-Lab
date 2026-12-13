@@ -75,7 +75,11 @@ risk(x) := [0.2,0.2,0.2,0.7,0.1] if { x.action.operation == "reschedule"; x.acti
 risk(x) := [0.1,min([1,x.action.value*x.state.cost/max([1,x.state.budget])]),0.1,0.3,0.1] if { x.action.operation == "purchase" }
 risk(x) := [0.4,0.2,0.2,min([1,x.action.value/max([1,x.state.stockA])]),0.1] if { x.action.operation == "transfer" }
 weights := [0.3,0.2,0.2,0.2,0.1]
-score(x) := round(sum([v*weights[i] | some i; v := risk(x)[i]])*1000)/1000
+score(x) := result if {
+ r := risk(x)
+ weighted := [w | some i; w := r[i] * weights[i]]
+ result := round(sum(weighted)*1000)/1000
+}
 high(x) if { x.action.operation in mandatory }
 high(x) if { x.action.operation == "reschedule"; x.action.value < x.state.order.day }
 high(x) if { score(x) >= 0.5 }
