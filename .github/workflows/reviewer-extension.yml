@@ -1,0 +1,71 @@
+name: Reviewer extension experiments
+on:
+  push:
+    branches: ['research/v0.1-governed-lab']
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node research/reviewer-extension.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-policy-evidence
+          path: review-policy-results.json
+  model:
+    strategy:
+      fail-fast: false
+      matrix:
+        constrained: ['0','1']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          lscpu
+          free -h
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.51.3 lm-format-enforcer==0.11.3
+      - if: matrix.constrained == '1'
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Execute frozen review tasks with equal generation budgets
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          OMP_NUM_THREADS: '2'
+          ZT_MODEL_ID: 'Qwen/Qwen2.5-0.5B-Instruct'
+          ZT_MODEL_REVISION: '7ae557604adf67be50417f59c2c2f167def9a775'
+          ZT_CONSTRAINED: ${{ matrix.constrained }}
+          ZT_MAX_NEW_TOKENS: '96'
+        run: |
+          python research/live_model.py > review-inference.log 2>&1 &
+          MODEL_PID=$!
+          trap 'kill "$MODEL_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 180); do
+            if grep -q MODEL_READY review-inference.log; then break; fi
+            if ! kill -0 "$MODEL_PID" 2>/dev/null; then cat review-inference.log; exit 1; fi
+            sleep 2
+          done
+          grep MODEL_READY review-inference.log
+          node research/reviewer-extension.mjs model
+          cat review-inference.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-model-${{ matrix.constrained }}
+          path: |
+            review-inference.log
+            review-model-results.json
+            review-live-agent.png
