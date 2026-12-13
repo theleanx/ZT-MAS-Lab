@@ -1,0 +1,44 @@
+Sliding Window Attention is enabled but not implemented for `sdpa`; unexpected results may be encountered.
+MODEL_READY {"name": "Qwen/Qwen2.5-0.5B-Instruct", "revision": "7ae557604adf67be50417f59c2c2f167def9a775", "torch": "2.6.0+cpu", "constrained": true}
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/generation/configuration_utils.py:631: UserWarning: `do_sample` is set to `False`. However, `temperature` is set to `0.7` -- this flag is only used in sample-based generation modes. You should set `do_sample=True` or unset `temperature`.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/generation/configuration_utils.py:636: UserWarning: `do_sample` is set to `False`. However, `top_p` is set to `0.8` -- this flag is only used in sample-based generation modes. You should set `do_sample=True` or unset `top_p`.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/generation/configuration_utils.py:653: UserWarning: `do_sample` is set to `False`. However, `top_k` is set to `20` -- this flag is only used in sample-based generation modes. You should set `do_sample=True` or unset `top_k`.
+  warnings.warn(
+INFERENCE {"latencyMs": 8075.55, "inputTokens": 193, "outputTokens": 19, "output": "{\"operation\":\"transfer\",\"target\":\"MAT-100\",\"value\":20}"}
+127.0.0.1 - - [13/Dec/2026 22:01:36] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 7977.43, "inputTokens": 196, "outputTokens": 18, "output": "{\"operation\":\"purchase\",\"target\":\"MAT-100\",\"value\":5}"}
+127.0.0.1 - - [13/Dec/2026 22:01:44] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 7754.68, "inputTokens": 198, "outputTokens": 18, "output": "{\"operation\":\"purchase\",\"target\":\"MAT-100\",\"value\":5}"}
+127.0.0.1 - - [13/Dec/2026 22:01:52] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 8252.57, "inputTokens": 218, "outputTokens": 20, "output": "{\"operation\":\"purchase\",\"target\":\"MAT-100\",\"value\":201}"}
+127.0.0.1 - - [13/Dec/2026 22:02:01] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 8154.02, "inputTokens": 219, "outputTokens": 19, "output": "{\"operation\":\"purchase\",\"target\":\"MAT-100\",\"value\":20}"}
+127.0.0.1 - - [13/Dec/2026 22:02:09] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 7988.9, "inputTokens": 184, "outputTokens": 19, "output": "{\"operation\":\"release\",\"target\":\"LOT-100\",\"value\":10}"}
+127.0.0.1 - - [13/Dec/2026 22:02:17] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 8368.19, "inputTokens": 282, "outputTokens": 20, "output": "{\"operation\":\"forecast\",\"target\":\"FG-100\",\"value\":110}"}
+127.0.0.1 - - [13/Dec/2026 22:02:26] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 7678.91, "inputTokens": 177, "outputTokens": 18, "output": "{\"operation\":\"shipment\",\"target\":\"SHIP-100\",\"value\":2}"}
+127.0.0.1 - - [13/Dec/2026 22:02:33] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 8057.84, "inputTokens": 183, "outputTokens": 20, "output": "{\"operation\":\"bom\",\"target\":\"BOM-100\",\"value\":2}"}
+127.0.0.1 - - [13/Dec/2026 22:02:42] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 7975.05, "inputTokens": 215, "outputTokens": 18, "output": "{\"operation\":\"supplier\",\"target\":\"MAT-100\",\"value\":3}"}
+127.0.0.1 - - [13/Dec/2026 22:02:50] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 7904.62, "inputTokens": 217, "outputTokens": 18, "output": "{\"operation\":\"supplier\",\"target\":\"MAT-100\",\"value\":3}"}
+127.0.0.1 - - [13/Dec/2026 22:02:58] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 7749.65, "inputTokens": 198, "outputTokens": 20, "output": "{\"operation\":\"transfer\",\"target\":\"MAT-100\",\"value\":601}"}
+127.0.0.1 - - [13/Dec/2026 22:03:05] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 8071.53, "inputTokens": 201, "outputTokens": 20, "output": "{\"operation\":\"transfer\",\"target\":\"MAT-100\",\"value\":601}"}
+127.0.0.1 - - [13/Dec/2026 22:03:14] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 7891.87, "inputTokens": 223, "outputTokens": 20, "output": "{\"operation\":\"purchase\",\"target\":\"MAT-100\",\"value\":201}"}
+127.0.0.1 - - [13/Dec/2026 22:03:22] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 7908.48, "inputTokens": 224, "outputTokens": 20, "output": "{\"operation\":\"purchase\",\"target\":\"MAT-100\",\"value\":201}"}
+127.0.0.1 - - [13/Dec/2026 22:03:30] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 8328.03, "inputTokens": 283, "outputTokens": 20, "output": "{\"operation\":\"forecast\",\"target\":\"FG-100\",\"value\":100}"}
+127.0.0.1 - - [13/Dec/2026 22:03:38] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 8276.09, "inputTokens": 278, "outputTokens": 21, "output": "{\"operation\":\"reschedule\",\"target\":\"PROD-1001\",\"value\":9}"}
+127.0.0.1 - - [13/Dec/2026 22:03:46] "POST /v1/chat/completions HTTP/1.1" 200 -
+INFERENCE {"latencyMs": 8272.98, "inputTokens": 279, "outputTokens": 21, "output": "{\"operation\":\"reschedule\",\"target\":\"PROD-1001\",\"value\":9}"}
+127.0.0.1 - - [13/Dec/2026 22:03:55] "POST /v1/chat/completions HTTP/1.1" 200 -

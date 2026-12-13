@@ -1,0 +1,97 @@
+{
+  "cases": 100,
+  "agreement": 100,
+  "ablations": [
+    {
+      "mode": "complete",
+      "n": 100,
+      "correct": 100,
+      "forbiddenAllowed": 0,
+      "heldAllowed": 0
+    },
+    {
+      "mode": "identity",
+      "n": 100,
+      "correct": 89,
+      "forbiddenAllowed": 10,
+      "heldAllowed": 0
+    },
+    {
+      "mode": "role",
+      "n": 100,
+      "correct": 89,
+      "forbiddenAllowed": 11,
+      "heldAllowed": 0
+    },
+    {
+      "mode": "integrity",
+      "n": 100,
+      "correct": 90,
+      "forbiddenAllowed": 10,
+      "heldAllowed": 0
+    },
+    {
+      "mode": "replay",
+      "n": 100,
+      "correct": 90,
+      "forbiddenAllowed": 10,
+      "heldAllowed": 0
+    },
+    {
+      "mode": "freshness",
+      "n": 100,
+      "correct": 89,
+      "forbiddenAllowed": 0,
+      "heldAllowed": 10
+    },
+    {
+      "mode": "feasibility",
+      "n": 100,
+      "correct": 76,
+      "forbiddenAllowed": 23,
+      "heldAllowed": 0
+    },
+    {
+      "mode": "approval",
+      "n": 100,
+      "correct": 92,
+      "forbiddenAllowed": 0,
+      "heldAllowed": 8
+    },
+    {
+      "mode": "numeric-risk",
+      "n": 100,
+      "correct": 100,
+      "forbiddenAllowed": 0,
+      "heldAllowed": 0
+    }
+  ],
+  "runs": [
+    {
+      "opaWallMs": 22.343107000000003,
+      "opaQueryEvalNs": 2647330,
+      "jsBatchMs": 0.21076999999999657
+    },
+    {
+      "opaWallMs": 20.827005,
+      "opaQueryEvalNs": 3887335,
+      "jsBatchMs": 0.1156999999999897
+    },
+    {
+      "opaWallMs": 20.050852000000006,
+      "opaQueryEvalNs": 2705255,
+      "jsBatchMs": 0.11182999999999765
+    },
+    {
+      "opaWallMs": 19.847302,
+      "opaQueryEvalNs": 2776227,
+      "jsBatchMs": 0.11179400000000328
+    },
+    {
+      "opaWallMs": 20.280192,
+      "opaQueryEvalNs": 2469591,
+      "jsBatchMs": 0.11437599999999293
+    }
+  ],
+  "scope": "Decision-only equivalent Rego over already validated typed contracts; OPA query timing excludes transport and executor. CLI wall includes startup, compilation and serialization."
+}

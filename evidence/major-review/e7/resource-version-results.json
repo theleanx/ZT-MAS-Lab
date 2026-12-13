@@ -1,0 +1,311 @@
+{
+  "scope": "Separate transfer-only SQLite executor; deterministic batch snapshots and serialized commit order; no network throughput claim",
+  "results": [
+    {
+      "workload": "shared",
+      "mode": "global",
+      "maxRetries": 0,
+      "first": 1,
+      "committed": 1,
+      "attempts": 64,
+      "stale": 63,
+      "unfinished": 63,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 1,
+          "stale": 63
+        }
+      ]
+    },
+    {
+      "workload": "shared",
+      "mode": "global",
+      "maxRetries": 3,
+      "first": 1,
+      "committed": 4,
+      "attempts": 250,
+      "stale": 246,
+      "unfinished": 60,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 1,
+          "stale": 63
+        },
+        {
+          "round": 1,
+          "attempts": 63,
+          "committed": 1,
+          "stale": 62
+        },
+        {
+          "round": 2,
+          "attempts": 62,
+          "committed": 1,
+          "stale": 61
+        },
+        {
+          "round": 3,
+          "attempts": 61,
+          "committed": 1,
+          "stale": 60
+        }
+      ]
+    },
+    {
+      "workload": "shared",
+      "mode": "resource",
+      "maxRetries": 0,
+      "first": 1,
+      "committed": 1,
+      "attempts": 64,
+      "stale": 63,
+      "unfinished": 63,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 1,
+          "stale": 63
+        }
+      ]
+    },
+    {
+      "workload": "shared",
+      "mode": "resource",
+      "maxRetries": 3,
+      "first": 1,
+      "committed": 4,
+      "attempts": 250,
+      "stale": 246,
+      "unfinished": 60,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 1,
+          "stale": 63
+        },
+        {
+          "round": 1,
+          "attempts": 63,
+          "committed": 1,
+          "stale": 62
+        },
+        {
+          "round": 2,
+          "attempts": 62,
+          "committed": 1,
+          "stale": 61
+        },
+        {
+          "round": 3,
+          "attempts": 61,
+          "committed": 1,
+          "stale": 60
+        }
+      ]
+    },
+    {
+      "workload": "groups",
+      "mode": "global",
+      "maxRetries": 0,
+      "first": 1,
+      "committed": 1,
+      "attempts": 64,
+      "stale": 63,
+      "unfinished": 63,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 1,
+          "stale": 63
+        }
+      ]
+    },
+    {
+      "workload": "groups",
+      "mode": "global",
+      "maxRetries": 3,
+      "first": 1,
+      "committed": 4,
+      "attempts": 250,
+      "stale": 246,
+      "unfinished": 60,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 1,
+          "stale": 63
+        },
+        {
+          "round": 1,
+          "attempts": 63,
+          "committed": 1,
+          "stale": 62
+        },
+        {
+          "round": 2,
+          "attempts": 62,
+          "committed": 1,
+          "stale": 61
+        },
+        {
+          "round": 3,
+          "attempts": 61,
+          "committed": 1,
+          "stale": 60
+        }
+      ]
+    },
+    {
+      "workload": "groups",
+      "mode": "resource",
+      "maxRetries": 0,
+      "first": 8,
+      "committed": 8,
+      "attempts": 64,
+      "stale": 56,
+      "unfinished": 56,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 8,
+          "stale": 56
+        }
+      ]
+    },
+    {
+      "workload": "groups",
+      "mode": "resource",
+      "maxRetries": 3,
+      "first": 8,
+      "committed": 32,
+      "attempts": 208,
+      "stale": 176,
+      "unfinished": 32,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 8,
+          "stale": 56
+        },
+        {
+          "round": 1,
+          "attempts": 56,
+          "committed": 8,
+          "stale": 48
+        },
+        {
+          "round": 2,
+          "attempts": 48,
+          "committed": 8,
+          "stale": 40
+        },
+        {
+          "round": 3,
+          "attempts": 40,
+          "committed": 8,
+          "stale": 32
+        }
+      ]
+    },
+    {
+      "workload": "disjoint",
+      "mode": "global",
+      "maxRetries": 0,
+      "first": 1,
+      "committed": 1,
+      "attempts": 64,
+      "stale": 63,
+      "unfinished": 63,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 1,
+          "stale": 63
+        }
+      ]
+    },
+    {
+      "workload": "disjoint",
+      "mode": "global",
+      "maxRetries": 3,
+      "first": 1,
+      "committed": 4,
+      "attempts": 250,
+      "stale": 246,
+      "unfinished": 60,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 1,
+          "stale": 63
+        },
+        {
+          "round": 1,
+          "attempts": 63,
+          "committed": 1,
+          "stale": 62
+        },
+        {
+          "round": 2,
+          "attempts": 62,
+          "committed": 1,
+          "stale": 61
+        },
+        {
+          "round": 3,
+          "attempts": 61,
+          "committed": 1,
+          "stale": 60
+        }
+      ]
+    },
+    {
+      "workload": "disjoint",
+      "mode": "resource",
+      "maxRetries": 0,
+      "first": 64,
+      "committed": 64,
+      "attempts": 64,
+      "stale": 0,
+      "unfinished": 0,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 64,
+          "stale": 0
+        }
+      ]
+    },
+    {
+      "workload": "disjoint",
+      "mode": "resource",
+      "maxRetries": 3,
+      "first": 64,
+      "committed": 64,
+      "attempts": 64,
+      "stale": 0,
+      "unfinished": 0,
+      "rounds": [
+        {
+          "round": 0,
+          "attempts": 64,
+          "committed": 64,
+          "stale": 0
+        }
+      ]
+    }
+  ]
+}
