@@ -1,0 +1,62 @@
+name: External-tool release validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  identity-provider:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test isolated Keycloak service-account integration
+        run: |
+          export KC_TEST_SECRET=$(openssl rand -hex 32)
+          python3 research/keycloak-realm.py > /tmp/ztmas-realm.json
+          chmod 644 /tmp/ztmas-realm.json
+          docker run -d --name ztmas-idp -p 127.0.0.1:18081:8080 -e KC_HOSTNAME=http://127.0.0.1:18081 -v /tmp/ztmas-realm.json:/opt/keycloak/data/import/realm.json:ro quay.io/keycloak/keycloak:26.6.4 start-dev --import-realm
+          trap 'docker rm -f ztmas-idp; rm -f /tmp/ztmas-realm.json' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:18081/realms/ztmas-ci/.well-known/openid-configuration >/dev/null; then break; fi
+            sleep 2
+          done
+          node research/keycloak-e2e.mjs
+  external-scanner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: OWASP ZAP passive assessment of isolated synthetic lab
+        run: |
+          docker build -t ztmas-scan .
+          docker run -d --name ztmas-scan -p 127.0.0.1:18080:8080 -e ZT_OPERATOR_KEY=$(openssl rand -hex 32) -e ZT_APPROVER_KEY=$(openssl rand -hex 32) -e ZT_SIGNING_KEY=$(openssl rand -hex 32) ztmas-scan
+          trap 'docker rm -f ztmas-scan' EXIT
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:18080/health; then break; fi
+            sleep 1
+          done
+          mkdir -p scan-results
+          chmod 777 scan-results
+          set +e
+          docker run --rm --network host -v "$PWD/scan-results:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:18080 -m 1 -J zap-report.json -r zap-report.html
+          status=$?
+          set -e
+          echo "ZAP_EXIT_CODE=$status"
+          test -s scan-results/zap-report.json
+          python3 - <<'PY'
+          import json
+          d=json.load(open('scan-results/zap-report.json'))
+          alerts=[a for site in d.get('site',[]) for a in site.get('alerts',[])]
+          print('ZAP_ALERTS '+json.dumps([{'name':a.get('name',a.get('alert')),'risk':a.get('riskdesc'),'count':a.get('count')} for a in alerts]))
+          PY
+          # Preserve findings; fail on scan errors or configured FAIL. Warnings are evidence, not a clean bill of health.
+          test "$status" -eq 0 -o "$status" -eq 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-assessment
+          path: scan-results/
