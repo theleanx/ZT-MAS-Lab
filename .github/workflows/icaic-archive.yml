@@ -1,0 +1,26 @@
+name: ICAIC source archives
+on:
+  push:
+    branches: ['artifact/icaic-2027-reproducibility']
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: 190d0b0d5caa470afad92b6d6cc0a008d5d66430
+      - name: Export exact manuscript revisions
+        run: |
+          mkdir -p archives
+          git archive --format=zip --prefix=ZT-MAS-v0.2-baseline/ -o archives/source-baseline.zip 7f5bf4448d58bc4b14a2d20df063b60b6d17a0e1
+          git archive --format=zip --prefix=ZT-MAS-v0.2-review/ -o archives/source-review.zip 190d0b0d5caa470afad92b6d6cc0a008d5d66430
+          sha256sum archives/*.zip > archives/SHA256SUMS.txt
+          unzip -t archives/source-baseline.zip
+          unzip -t archives/source-review.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ICAIC-pinned-source-archives
+          path: archives/
