@@ -1,0 +1,26 @@
+name: Export major-review source snapshots
+on:
+  push:
+    branches: ['artifact/icaic-major-review']
+    paths: ['.github/workflows/major-review-archive.yml']
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: f45780e9db276f61920da701a3921f6e7c9646eb
+      - run: |
+          mkdir -p archives
+          git archive --format=zip --prefix=major-model-source/ -o archives/major-model-source.zip e1bd679052f592eecde824d2d3344f5b9c7d7563
+          git archive --format=zip --prefix=major-policy-source/ -o archives/major-policy-source.zip f45780e9db276f61920da701a3921f6e7c9646eb
+          sha256sum archives/*.zip > archives/SHA256SUMS.txt
+          unzip -t archives/major-model-source.zip
+          unzip -t archives/major-policy-source.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: major-review-sources
+          path: archives/
