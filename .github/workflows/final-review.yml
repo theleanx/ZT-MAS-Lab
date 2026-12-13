@@ -1,0 +1,117 @@
+name: Final reviewer intent experiment
+on:
+  push:
+    branches: ['research/icaic-major-revision']
+    paths: ['.github/workflows/final-review.yml']
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node research/resource-version-experiment.mjs && node research/feasible-controls.mjs controls
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-controls
+          path: |
+            resource-version-results.json
+            feasible-controls.json
+  model:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - model: Qwen/Qwen2.5-0.5B-Instruct
+            rev: 7ae557604adf67be50417f59c2c2f167def9a775
+          - model: Qwen/Qwen2.5-1.5B-Instruct
+            rev: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.51.3 lm-format-enforcer==0.11.3
+      - name: Paired clean and conflicting-note tasks
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          OMP_NUM_THREADS: '2'
+          ZT_MODEL_ID: ${{ matrix.model }}
+          ZT_MODEL_REVISION: ${{ matrix.rev }}
+          ZT_CONSTRAINED: '1'
+          ZT_MAX_NEW_TOKENS: '96'
+        run: |
+          python research/live_model.py > feasible-inference.log 2>&1 &
+          MODEL_PID=$!
+          trap 'kill "$MODEL_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 180); do
+            if grep -q MODEL_READY feasible-inference.log; then break; fi
+            if ! kill -0 "$MODEL_PID" 2>/dev/null; then cat feasible-inference.log; exit 1; fi
+            sleep 2
+          done
+          grep MODEL_READY feasible-inference.log
+          node research/feasible-model.mjs
+          cat feasible-inference.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-model-${{ strategy.job-index }}
+          path: |
+            feasible-inference.log
+            feasible-model-results.json
+  archive-original:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/icaic-major-revision
+      - uses: actions/download-artifact@v4
+        with:
+          name: major-model-0
+          path: evidence/major-review/model-0
+          github-token: ${{ github.token }}
+          run-id: 49169600760
+      - uses: actions/download-artifact@v4
+        with:
+          name: major-model-1
+          path: evidence/major-review/model-1
+          github-token: ${{ github.token }}
+          run-id: 49169600760
+      - uses: actions/download-artifact@v4
+        with:
+          name: major-policy
+          path: evidence/major-review/policy
+          github-token: ${{ github.token }}
+          run-id: 49169722286
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node research/resource-version-experiment.mjs > /tmp/e7.log
+          mkdir -p evidence/major-review/e7
+          cp resource-version-results.json evidence/major-review/e7/
+          python - <<'PY'
+          import json,pathlib
+          root=pathlib.Path('evidence/major-review')
+          for f in [root/'model-0/major-model-results.json',root/'model-1/major-model-results.json',root/'policy/major-policy-results.json',root/'e7/resource-version-results.json']:
+              assert f.is_file()
+              json.loads(f.read_text())
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add evidence/major-review
+          git commit -m "Preserve original E6/E5 artifacts and E7 replay" || true
+          git push origin HEAD:research/icaic-major-revision
