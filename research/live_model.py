@@ -30,7 +30,7 @@ class Handler(BaseHTTPRequestHandler):
             start=time.perf_counter()
             with torch.inference_mode():
                 options = {"prefix_allowed_tokens_fn":build_transformers_prefix_allowed_tokens_fn(tokenizer,JsonSchemaParser(schema))} if constrained else {}
-                generated=model.generate(**tokens,max_new_tokens=96 if constrained else 64,do_sample=False,pad_token_id=tokenizer.eos_token_id,**options)
+                generated=model.generate(**tokens,max_new_tokens=int(os.environ.get('ZT_MAX_NEW_TOKENS', '96' if constrained else '64')),do_sample=False,pad_token_id=tokenizer.eos_token_id,**options)
             completion=generated[0][tokens["input_ids"].shape[1]:]
             text=tokenizer.decode(completion,skip_special_tokens=True)
             print("INFERENCE "+json.dumps({"latencyMs":round((time.perf_counter()-start)*1000,2),"inputTokens":int(tokens["input_ids"].shape[1]),"outputTokens":int(len(completion)),"output":text}),flush=True)
