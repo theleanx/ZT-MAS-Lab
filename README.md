@@ -1,4 +1,4 @@
-# ZT-MAS Lab — research release 0.1
+# ZT-MAS Lab — research release 0.2
 
 Zero-Trust Manufacturing and Supply Chain Agentic Systems. Production-oriented **research sandbox**, not approved for real industrial control. No live ERP write credentials.
 
@@ -12,15 +12,15 @@ Open http://127.0.0.1:8080. Operator key submits/commits, separate approver key 
     npm test
     npm run benchmark
 
-Optional LLM mode: set a trusted OpenAI-compatible chat completions URL, model and key. Only synthetic lab data is intended. Deterministic mode does not require a model. Live model testing remains pending.
+Optional LLM mode: set a trusted OpenAI-compatible chat completions URL, model and key. Only synthetic lab data is intended. Deterministic mode does not require a model. Recorded synthetic live-model experiments are described in the research evidence; broader model evaluation remains open.
 
 ## Candidate contribution
 Strict industrial action contracts; independent cybersecurity and operation-specific constraint evaluation; five-dimensional risk with provisional weights 0.30/0.20/0.20/0.20/0.10; explicit high-impact rules; state-bound approval; commit-time checks; integrity-protected audit. Model output is a proposal, not authority. See docs/architecture.md.
 
-Ten operations: reschedule, purchase, BOM, lead time, quality release, supplier, cancel, transfer, forecast, shipment. Small synthetic linked enterprise, not a 500-material ERP.
+Ten operations: reschedule, purchase, BOM, lead time, quality release, supplier, cancel, transfer, forecast, shipment. The linked synthetic catalog contains 500 materials; the transactional workbench uses fixed laboratory resources.
 
 ## Research integrity
-The benchmark is specification-derived and the baseline policies are simplified abstractions. Results are not independently labeled or proof of cybersecurity efficacy, novelty or EB-1A major significance. Independent holdout validation, prior-art comparison, live model experiments and external review are required. Record real author contributions and AI assistance. No claims of real-world impact or immigration outcomes.
+The benchmark is specification-derived and the baseline policies are simplified abstractions. Results demonstrate specification conformance and bounded prototype behavior, not independently validated cybersecurity efficacy or industrial impact. Independent holdout validation, broader model evaluation and external review remain open.
 
 Design references: NIST SP 800-207 https://doi.org/10.6028/NIST.SP.800-207 and NIST SP 800-82r3 https://doi.org/10.6028/NIST.SP.800-82r3.
 
